@@ -4,6 +4,7 @@ import com.utku.ecommerceapi.catalog.brand.exceptions.BrandNotFoundException;
 import com.utku.ecommerceapi.catalog.brand.exceptions.DuplicateBrandNameException;
 import com.utku.ecommerceapi.catalog.category.exceptions.CategoryNotFoundException;
 import com.utku.ecommerceapi.catalog.category.exceptions.DuplicateCategoryException;
+import com.utku.ecommerceapi.catalog.product.exceptions.DuplicateProductSkuException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -88,6 +89,19 @@ public class GlobalExceptionHandler {
                 request.getRequestURI(),
                 null);
     }
+
+    @ExceptionHandler(DuplicateProductSkuException.class)
+    public ResponseEntity<ApiError> handleDuplicateProductSkuException(
+            DuplicateProductSkuException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null);
+    }
+
 
     private ResponseEntity<ApiError> buildResponse(
             HttpStatus status,
