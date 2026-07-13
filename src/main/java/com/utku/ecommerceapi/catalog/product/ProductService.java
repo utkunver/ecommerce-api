@@ -9,6 +9,7 @@ import com.utku.ecommerceapi.catalog.category.CategoryRepository;
 import com.utku.ecommerceapi.catalog.category.exceptions.CategoryNotFoundException;
 import com.utku.ecommerceapi.catalog.product.dto.CreateProductRequest;
 import com.utku.ecommerceapi.catalog.product.dto.ProductResponse;
+import com.utku.ecommerceapi.catalog.product.dto.UpdateProductRequest;
 import com.utku.ecommerceapi.catalog.product.exceptions.DuplicateProductSkuException;
 import com.utku.ecommerceapi.common.exception.InvalidRequestParameterException;
 import com.utku.ecommerceapi.inventory.InventoryNotFoundException;
@@ -175,6 +176,31 @@ public class ProductService {
         return productMapper.toResponse(savedProduct, savedInventory);
 
     }
+
+    @Transactional
+    public ProductResponse update(Long id, UpdateProductRequest request) {
+        Product product = findActiveProduct(id);
+        Category category = findActiveCategory(request.categoryId());
+        Brand brand = findActiveBrand(request.brandId());
+        Inventory inventory = findActiveInvertory(product.getId());
+
+        product.updateDetails(
+                normalizeRequiredText(request.name()),
+                normalizeDescription(request.description()),
+                request.price(),
+                category,
+                brand
+        );
+        productRepository.flush();
+        return productMapper.toResponse(product, inventory);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        Product product = findActiveProduct(id);
+        product.deactivate();
+    }
+
 
     private Product findActiveProduct(Long id) {
         return productRepository

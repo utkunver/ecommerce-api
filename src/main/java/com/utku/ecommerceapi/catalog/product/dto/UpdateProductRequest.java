@@ -1,30 +1,28 @@
 package com.utku.ecommerceapi.catalog.product.dto;
 
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 
 public record UpdateProductRequest(
         @NotNull(message = "Product name is required")
         @Size(max = 100, message = "Product name must not exceed 100 characters")
-        String mame,
+        String name,
 
         @Size(max = 2000, message = "Product description must not exceed 2000 characters")
         String description,
 
         @NotNull(message = "Product price is required")
         @DecimalMin(value = "0.01", message = "Product price must be greater than or equal to 0.01")
+        @Digits(integer = 17, fraction = 2, message = "Price must have at most 17 integer and 2 decimal digits")
         BigDecimal price,
 
         @NotNull(message = "Product category is required")
         @Positive(message = "Product category must be greater than 0")
-        Long category_id,
+        Long categoryId,
 
         @NotNull(message = "Product brand is required")
         @Positive(message = "Product brand must be greater than 0")
-        Long brand_id
+        Long brandId
 ) {
 }

@@ -2,6 +2,7 @@ package com.utku.ecommerceapi.catalog.product;
 
 import com.utku.ecommerceapi.catalog.product.dto.CreateProductRequest;
 import com.utku.ecommerceapi.catalog.product.dto.ProductResponse;
+import com.utku.ecommerceapi.catalog.product.dto.UpdateProductRequest;
 import com.utku.ecommerceapi.common.dto.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,5 +40,17 @@ public class ProductController {
     ) {
         return productService.getAll(page, size, sortBy, direction);
     }
+
+    @PutMapping("/{id}")
+    public ProductResponse update(@PathVariable Long id, @Valid @RequestBody UpdateProductRequest request) {
+        return productService.update(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        productService.delete(id);
+    }
+
 
 }
