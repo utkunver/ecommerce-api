@@ -5,6 +5,8 @@ import com.utku.ecommerceapi.catalog.brand.exceptions.DuplicateBrandNameExceptio
 import com.utku.ecommerceapi.catalog.category.exceptions.CategoryNotFoundException;
 import com.utku.ecommerceapi.catalog.category.exceptions.DuplicateCategoryException;
 import com.utku.ecommerceapi.catalog.product.exceptions.DuplicateProductSkuException;
+import com.utku.ecommerceapi.catalog.product.exceptions.ProductionNotFoundException;
+import com.utku.ecommerceapi.inventory.InventoryNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -102,6 +104,42 @@ public class GlobalExceptionHandler {
                 null);
     }
 
+    @ExceptionHandler(InventoryNotFoundException.class)
+    public ResponseEntity<ApiError> handleInventoryNotFoundException(
+            InventoryNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null);
+    }
+
+    @ExceptionHandler(ProductionNotFoundException.class)
+    public ResponseEntity<ApiError> handleProductionNotFoundException(
+            ProductionNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null);
+    }
+
+    @ExceptionHandler(InvalidRequestParameterException.class)
+    public ResponseEntity<ApiError> handleInvalidRequestParameter(
+            InvalidRequestParameterException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+    }
 
     private ResponseEntity<ApiError> buildResponse(
             HttpStatus status,

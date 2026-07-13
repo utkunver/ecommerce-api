@@ -10,13 +10,26 @@ import com.utku.ecommerceapi.catalog.category.exceptions.CategoryNotFoundExcepti
 import com.utku.ecommerceapi.catalog.product.dto.CreateProductRequest;
 import com.utku.ecommerceapi.catalog.product.dto.ProductResponse;
 import com.utku.ecommerceapi.catalog.product.exceptions.DuplicateProductSkuException;
+import com.utku.ecommerceapi.common.exception.InvalidRequestParameterException;
+import com.utku.ecommerceapi.inventory.InventoryNotFoundException;
+import com.utku.ecommerceapi.catalog.product.exceptions.ProductionNotFoundException;
+import com.utku.ecommerceapi.common.dto.PageResponse;
 import com.utku.ecommerceapi.common.entity.Inventory;
 import com.utku.ecommerceapi.inventory.InvertoryRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -29,6 +42,106 @@ public class ProductService {
     private final CategoryRepository categoryRepository;
     private final BrandRepository brandRepository;
 
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of(
+            "id",
+            "name",
+            "price",
+            "createdAt"
+    );
+
+    public PageResponse<ProductResponse> getAll(
+            int page,
+            int size,
+            String sortBy,
+            Sort.Direction sortDirection
+    ) {
+
+        validatePagination(page, size);
+        validateSortField(sortBy);
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection, sortBy));
+
+        Page<Product> productPage = productRepository.findAllByActiveTrue(pageable);
+
+        if (productPage.isEmpty()) {
+            return new PageResponse<>(
+                    List.of(),
+                    productPage.getNumber(),
+                    productPage.getSize(),
+                    productPage.getTotalElements(),
+                    productPage.getTotalPages(),
+                    productPage.isFirst(),
+                    productPage.isLast()
+            );
+        }
+
+        List<Long> productIds = productPage.getContent().stream().map(Product::getId).toList();
+
+        Map<Long, Inventory> inventoryByProductId = inventoryRepository
+                .findAllByProductIdIn(productIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        inventory ->
+                                inventory.getProduct().getId(),
+                        Function.identity()
+                ));
+
+        List<ProductResponse> content = productPage
+                .getContent()
+                .stream()
+                .map(product -> {
+                    Inventory inventory =
+                            inventoryByProductId.get(product.getId());
+
+                    if (inventory == null) {
+                        throw new InventoryNotFoundException(
+                                product.getId()
+                        );
+                    }
+
+                    return productMapper.toResponse(
+                            product,
+                            inventory
+                    );
+                })
+                .toList();
+        return new PageResponse<>(
+                content,
+                productPage.getNumber(),
+                productPage.getSize(),
+                productPage.getTotalElements(),
+                productPage.getTotalPages(),
+                productPage.isFirst(),
+                productPage.isLast()
+        );
+
+    }
+
+    private void validatePagination(int page, int size) {
+        if (page < 0) {
+            throw new InvalidRequestParameterException("Page number cannot be negative");
+        }
+        if (size < 1 || size > 100) {
+            throw new InvalidRequestParameterException("Page size must be between 1 and 100");
+        }
+    }
+
+    private void validateSortField(String sortField) {
+        if (!ALLOWED_SORT_FIELDS.contains(sortField)) {
+            throw new InvalidRequestParameterException("Invalid sort field. Allowed fields: " + ALLOWED_SORT_FIELDS);
+        }
+    }
+
+
+    public ProductResponse getById(Long id) {
+
+        Product product = findActiveProduct(id);
+
+        Inventory inventory = findActiveInvertory(id);
+
+        return productMapper.toResponse(product, inventory);
+
+    }
 
     @Transactional
     public ProductResponse create(CreateProductRequest request) {
@@ -63,6 +176,21 @@ public class ProductService {
 
     }
 
+    private Product findActiveProduct(Long id) {
+        return productRepository
+                .findByIdAndActiveTrue(id)
+                .orElseThrow(() ->
+                        new ProductionNotFoundException(id)
+                );
+    }
+
+    private Inventory findActiveInvertory(Long productId) {
+
+        return inventoryRepository.findByProductId(productId)
+                .orElseThrow(() ->
+                        new ProductionNotFoundException(productId)
+                );
+    }
 
     private Category findActiveCategory(Long categoryId) {
         return categoryRepository

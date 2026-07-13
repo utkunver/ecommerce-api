@@ -2,8 +2,10 @@ package com.utku.ecommerceapi.catalog.product;
 
 import com.utku.ecommerceapi.catalog.product.dto.CreateProductRequest;
 import com.utku.ecommerceapi.catalog.product.dto.ProductResponse;
+import com.utku.ecommerceapi.common.dto.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,5 +22,22 @@ public class ProductController {
         return productService.create(request);
     }
 
+
+    @GetMapping("/{id}")
+    public ProductResponse getById(@PathVariable Long id) {
+        return productService.getById(id);
+    }
+
+    @GetMapping
+    public PageResponse<ProductResponse> getAll(
+
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "ASC")
+            Sort.Direction direction
+    ) {
+        return productService.getAll(page, size, sortBy, direction);
+    }
 
 }
