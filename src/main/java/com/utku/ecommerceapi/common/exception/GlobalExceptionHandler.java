@@ -1,5 +1,7 @@
 package com.utku.ecommerceapi.common.exception;
 
+import com.utku.ecommerceapi.catalog.brand.exceptions.BrandNotFoundException;
+import com.utku.ecommerceapi.catalog.brand.exceptions.DuplicateBrandNameException;
 import com.utku.ecommerceapi.catalog.category.exceptions.CategoryNotFoundException;
 import com.utku.ecommerceapi.catalog.category.exceptions.DuplicateCategoryException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -61,6 +63,31 @@ public class GlobalExceptionHandler {
                 validationErrors);
     }
 
+
+    @ExceptionHandler(BrandNotFoundException.class)
+    public ResponseEntity<ApiError> handleBrandNotFoundException(
+            BrandNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null);
+    }
+
+
+    @ExceptionHandler(DuplicateBrandNameException.class)
+    public ResponseEntity<ApiError> handleDuplicateBrandNameException(
+            DuplicateBrandNameException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null);
+    }
 
     private ResponseEntity<ApiError> buildResponse(
             HttpStatus status,

@@ -1,12 +1,14 @@
-package com.utku.ecommerceapi.catalog.category;
+package com.utku.ecommerceapi.catalog.brand.dto;
 
 import java.time.LocalDateTime;
 
-public record CategoryResponse(
+public record BrandResponse(
+
         Long id,
         String name,
         boolean active,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
+
 ) {
 }

@@ -1,5 +1,6 @@
 package com.utku.ecommerceapi.catalog.category;
 
+import com.utku.ecommerceapi.catalog.category.dto.CategoryResponse;
 import com.utku.ecommerceapi.catalog.category.dto.CreateCategoryRequest;
 import com.utku.ecommerceapi.catalog.category.dto.UpdateCategoryRequest;
 import com.utku.ecommerceapi.catalog.category.exceptions.CategoryNotFoundException;
