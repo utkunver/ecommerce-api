@@ -1,7 +1,7 @@
 package com.utku.ecommerceapi.catalog.product;
 
 import com.utku.ecommerceapi.catalog.product.dto.ProductResponse;
-import com.utku.ecommerceapi.common.entity.Inventory;
+import com.utku.ecommerceapi.inventory.Inventory;
 import org.springframework.stereotype.Component;
 
 @Component

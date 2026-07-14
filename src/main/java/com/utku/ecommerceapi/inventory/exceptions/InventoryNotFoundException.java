@@ -1,4 +1,4 @@
-package com.utku.ecommerceapi.inventory;
+package com.utku.ecommerceapi.inventory.exceptions;
 
 public class InventoryNotFoundException extends RuntimeException {
 

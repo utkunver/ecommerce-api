@@ -6,7 +6,8 @@ import com.utku.ecommerceapi.catalog.category.exceptions.CategoryNotFoundExcepti
 import com.utku.ecommerceapi.catalog.category.exceptions.DuplicateCategoryException;
 import com.utku.ecommerceapi.catalog.product.exceptions.DuplicateProductSkuException;
 import com.utku.ecommerceapi.catalog.product.exceptions.ProductionNotFoundException;
-import com.utku.ecommerceapi.inventory.InventoryNotFoundException;
+import com.utku.ecommerceapi.inventory.exceptions.InvalidStockQuantityException;
+import com.utku.ecommerceapi.inventory.exceptions.InventoryNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -131,6 +132,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InvalidRequestParameterException.class)
     public ResponseEntity<ApiError> handleInvalidRequestParameter(
             InvalidRequestParameterException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+    }
+
+    @ExceptionHandler(InvalidStockQuantityException.class)
+    public ResponseEntity<ApiError> handleInvalidStockQuantity(
+            InvalidStockQuantityException exception,
             HttpServletRequest request
     ) {
         return buildResponse(

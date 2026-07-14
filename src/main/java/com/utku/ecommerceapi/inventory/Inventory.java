@@ -1,5 +1,8 @@
-package com.utku.ecommerceapi.common.entity;
+package com.utku.ecommerceapi.inventory;
+
 import com.utku.ecommerceapi.catalog.product.Product;
+import com.utku.ecommerceapi.common.entity.BaseEntity;
+import com.utku.ecommerceapi.inventory.exceptions.InvalidStockQuantityException;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -11,7 +14,7 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 @Table(name = "inventories")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Inventory extends BaseEntity{
+public class Inventory extends BaseEntity {
 
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(
@@ -34,6 +37,15 @@ public class Inventory extends BaseEntity{
         return totalQuantity - reservedQuantity;
     }
 
+    public void addStock(int quantity) {
+        if (quantity <= 0) {
+            throw new InvalidStockQuantityException(
+                    "Stock quantity must be greater than zero"
+            );
+        }
+
+        this.totalQuantity += quantity;
+    }
 
 }
 
