@@ -1,5 +1,8 @@
 package com.utku.ecommerceapi.common.exception;
 
+import com.utku.ecommerceapi.cart.exceptions.CartItemNotFoundException;
+import com.utku.ecommerceapi.cart.exceptions.CartNotFoundException;
+import com.utku.ecommerceapi.cart.exceptions.InvalidCartQuantityException;
 import com.utku.ecommerceapi.catalog.brand.exceptions.BrandNotFoundException;
 import com.utku.ecommerceapi.catalog.brand.exceptions.DuplicateBrandNameException;
 import com.utku.ecommerceapi.catalog.category.exceptions.CategoryNotFoundException;
@@ -201,6 +204,35 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AddressNotFoundException.class)
     public ResponseEntity<ApiError> handleAddressNotFound(
             AddressNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+    }
+
+    @ExceptionHandler(InvalidCartQuantityException.class)
+    public ResponseEntity<ApiError> handleInvalidCartQuantity(
+            InvalidCartQuantityException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+    }
+
+    @ExceptionHandler({
+            CartNotFoundException.class,
+            CartItemNotFoundException.class
+    })
+    public ResponseEntity<ApiError> handleCartResourceNotFound(
+            RuntimeException exception,
             HttpServletRequest request
     ) {
         return buildResponse(
