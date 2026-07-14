@@ -6,6 +6,8 @@ import com.utku.ecommerceapi.catalog.category.exceptions.CategoryNotFoundExcepti
 import com.utku.ecommerceapi.catalog.category.exceptions.DuplicateCategoryException;
 import com.utku.ecommerceapi.catalog.product.exceptions.DuplicateProductSkuException;
 import com.utku.ecommerceapi.catalog.product.exceptions.ProductionNotFoundException;
+import com.utku.ecommerceapi.inventory.exceptions.InsufficientStockException;
+import com.utku.ecommerceapi.inventory.exceptions.InvalidReservationException;
 import com.utku.ecommerceapi.inventory.exceptions.InvalidStockQuantityException;
 import com.utku.ecommerceapi.inventory.exceptions.InventoryNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -142,13 +144,26 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler(InvalidStockQuantityException.class)
-    public ResponseEntity<ApiError> handleInvalidStockQuantity(
-            InvalidStockQuantityException exception,
+    @ExceptionHandler({InvalidReservationException.class, InvalidStockQuantityException.class})
+    public ResponseEntity<ApiError> handleInventoryBusinessRule(
+            RuntimeException exception,
             HttpServletRequest request
     ) {
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+    }
+
+    @ExceptionHandler(InsufficientStockException.class)
+    public ResponseEntity<ApiError> handleInsufficientStock(
+            InsufficientStockException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
                 exception.getMessage(),
                 request.getRequestURI(),
                 null

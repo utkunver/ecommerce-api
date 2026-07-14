@@ -23,23 +23,74 @@ public class InventoryService {
             AddStockRequest request
     ) {
 
-        Inventory inventory = inventoryRepository
-                .findByProductIdForUpdate(productId)
-                .orElseThrow(() -> new InventoryNotFoundException(productId));
-
+        Inventory inventory = findInventoryForUpdate(productId);
         inventory.addStock(request.quantity());
-        inventoryRepository.flush();
 
+        inventoryRepository.flush();
         return inventoryMapper.toResponse(inventory);
     }
 
     public InventoryResponse getByProductId(Long productId) {
 
-        Inventory inventory = inventoryRepository
-                .findByProductId(productId)
-                .orElseThrow(() -> new InventoryNotFoundException(productId));
-
+        Inventory inventory = findInventory(productId);
         return inventoryMapper.toResponse(inventory);
     }
+
+
+    @Transactional
+    public InventoryResponse reserveStock(Long productId, Integer quantity) {
+
+        Inventory inventory = findInventoryForUpdate(productId);
+
+        inventory.reserve(quantity);
+        inventoryRepository.flush();
+
+        return inventoryMapper.toResponse(inventory);
+
+    }
+
+    @Transactional
+    public InventoryResponse releaseReservation(Long productId, Integer quantity) {
+
+        Inventory inventory = findInventoryForUpdate(productId);
+
+        inventory.releaseReservation(quantity);
+
+        inventoryRepository.flush();
+
+        return inventoryMapper.toResponse(inventory);
+
+    }
+
+    @Transactional
+    public InventoryResponse confirmReservation(Long productId, Integer quantity) {
+
+        Inventory inventory = findInventoryForUpdate(productId);
+
+        inventory.confirmReservation(quantity);
+
+        inventoryRepository.flush();
+
+        return inventoryMapper.toResponse(inventory);
+
+    }
+
+
+    private Inventory findInventoryForUpdate(Long productId) {
+        return inventoryRepository
+                .findByProductIdForUpdate(productId)
+                .orElseThrow(() ->
+                        new InventoryNotFoundException(productId)
+                );
+    }
+
+    private Inventory findInventory(Long productId) {
+        return inventoryRepository
+                .findByProductId(productId)
+                .orElseThrow(() ->
+                        new InventoryNotFoundException(productId)
+                );
+    }
+
 
 }
