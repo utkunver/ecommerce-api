@@ -6,6 +6,7 @@ import com.utku.ecommerceapi.catalog.category.exceptions.CategoryNotFoundExcepti
 import com.utku.ecommerceapi.catalog.category.exceptions.DuplicateCategoryException;
 import com.utku.ecommerceapi.catalog.product.exceptions.DuplicateProductSkuException;
 import com.utku.ecommerceapi.catalog.product.exceptions.ProductionNotFoundException;
+import com.utku.ecommerceapi.customer.address.exceptions.AddressNotFoundException;
 import com.utku.ecommerceapi.customer.exceptions.CustomerNotFoundException;
 import com.utku.ecommerceapi.customer.exceptions.DuplicateCustomerEmailException;
 import com.utku.ecommerceapi.inventory.exceptions.InsufficientStockException;
@@ -187,6 +188,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(CustomerNotFoundException.class)
     public ResponseEntity<ApiError> handleCustomerNotFoundException(
             CustomerNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+    }
+
+    @ExceptionHandler(AddressNotFoundException.class)
+    public ResponseEntity<ApiError> handleAddressNotFound(
+            AddressNotFoundException exception,
             HttpServletRequest request
     ) {
         return buildResponse(
