@@ -17,6 +17,8 @@ import com.utku.ecommerceapi.inventory.exceptions.InvalidReservationException;
 import com.utku.ecommerceapi.inventory.exceptions.InvalidStockQuantityException;
 import com.utku.ecommerceapi.inventory.exceptions.InventoryNotFoundException;
 import com.utku.ecommerceapi.order.exceptions.EmptyCartException;
+import com.utku.ecommerceapi.order.exceptions.InvalidOrderStatusTransitionException;
+import com.utku.ecommerceapi.order.exceptions.OrderNotFoundException;
 import com.utku.ecommerceapi.order.exceptions.ProductUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -262,6 +264,33 @@ public class GlobalExceptionHandler {
                 null
         );
     }
+
+    @ExceptionHandler(OrderNotFoundException.class)
+    public ResponseEntity<ApiError> handleOrderNotFound(
+            OrderNotFoundException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+    }
+
+    @ExceptionHandler(InvalidOrderStatusTransitionException.class)
+    public ResponseEntity<ApiError> handleInvalidOrderStatusTransition(
+            InvalidOrderStatusTransitionException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+    }
+
     private ResponseEntity<ApiError> buildResponse(
             HttpStatus status,
             String message,

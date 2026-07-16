@@ -9,11 +9,14 @@ import com.utku.ecommerceapi.inventory.exceptions.InventoryNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings({"unchecked", "rawtypes"})
 public class InventoryServiceTest {
 
 
@@ -230,6 +234,109 @@ public class InventoryServiceTest {
 
         verify(inventoryRepository, never()).flush();
         verifyNoInteractions(inventoryMapper);
+    }
+
+    @Test
+    void shouldConfirmReservationsUsingLockedInventoriesInProductIdOrder() {
+        Inventory secondInventory = createInventory(2L, 20, 8);
+
+        when(inventoryRepository.findAllByProductIdInForUpdate(anyCollection()))
+                .thenReturn(List.of(inventory, secondInventory));
+
+        inventory.reserve(5);
+
+        inventoryService.confirmReservations(
+                List.of(
+                        new StockReservationCommand(2L, 3),
+                        new StockReservationCommand(PRODUCT_ID, 5)
+                )
+        );
+
+        assertThat(inventory.getTotalQuantity()).isEqualTo(5);
+        assertThat(inventory.getReservedQuantity()).isZero();
+        assertThat(secondInventory.getTotalQuantity()).isEqualTo(17);
+        assertThat(secondInventory.getReservedQuantity()).isEqualTo(5);
+
+        ArgumentCaptor<Collection<Long>> captor =
+                ArgumentCaptor.forClass(Collection.class);
+
+        verify(inventoryRepository)
+                .findAllByProductIdInForUpdate(captor.capture());
+        assertThat(captor.getValue()).containsExactly(PRODUCT_ID, 2L);
+        verify(inventoryRepository).flush();
+        verifyNoInteractions(inventoryMapper);
+    }
+
+    @Test
+    void shouldReleaseReservationsUsingLockedInventoriesInProductIdOrder() {
+        Inventory secondInventory = createInventory(2L, 20, 8);
+        inventory.reserve(5);
+
+        when(inventoryRepository.findAllByProductIdInForUpdate(anyCollection()))
+                .thenReturn(List.of(inventory, secondInventory));
+
+        inventoryService.releaseReservations(
+                List.of(
+                        new StockReservationCommand(2L, 3),
+                        new StockReservationCommand(PRODUCT_ID, 5)
+                )
+        );
+
+        assertThat(inventory.getTotalQuantity()).isEqualTo(10);
+        assertThat(inventory.getReservedQuantity()).isZero();
+        assertThat(secondInventory.getTotalQuantity()).isEqualTo(20);
+        assertThat(secondInventory.getReservedQuantity()).isEqualTo(5);
+
+        ArgumentCaptor<Collection<Long>> captor =
+                ArgumentCaptor.forClass(Collection.class);
+
+        verify(inventoryRepository)
+                .findAllByProductIdInForUpdate(captor.capture());
+        assertThat(captor.getValue()).containsExactly(PRODUCT_ID, 2L);
+        verify(inventoryRepository).flush();
+        verifyNoInteractions(inventoryMapper);
+    }
+
+    @Test
+    void shouldThrowExceptionWhenInventoryMissingInBulkReservationConfirmation() {
+        inventory.reserve(1);
+
+        when(inventoryRepository.findAllByProductIdInForUpdate(anyCollection()))
+                .thenReturn(List.of(inventory));
+
+        assertThatThrownBy(() ->
+                inventoryService.confirmReservations(
+                        List.of(
+                                new StockReservationCommand(PRODUCT_ID, 1),
+                                new StockReservationCommand(2L, 1)
+                        )
+                )
+        )
+                .isInstanceOf(InventoryNotFoundException.class)
+                .hasMessage("Inventory not found with id: 2");
+
+        verify(inventoryRepository, never()).flush();
+        verifyNoInteractions(inventoryMapper);
+    }
+
+    private Inventory createInventory(
+            Long productId,
+            int totalQuantity,
+            int reservedQuantity
+    ) {
+        Product product = Product.builder()
+                .id(productId)
+                .name("Test Product " + productId)
+                .sku("TEST-PRODUCT-" + productId)
+                .price(new BigDecimal("100.00"))
+                .active(true)
+                .build();
+
+        return Inventory.builder()
+                .product(product)
+                .totalQuantity(totalQuantity)
+                .reservedQuantity(reservedQuantity)
+                .build();
     }
 
 }

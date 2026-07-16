@@ -4,6 +4,8 @@ import com.utku.ecommerceapi.cart.Cart;
 import com.utku.ecommerceapi.cart.CartItem;
 import com.utku.ecommerceapi.cart.CartItemRepository;
 import com.utku.ecommerceapi.cart.CartRepository;
+import com.utku.ecommerceapi.common.dto.PageResponse;
+import com.utku.ecommerceapi.common.exception.InvalidRequestParameterException;
 import com.utku.ecommerceapi.customer.Customer;
 import com.utku.ecommerceapi.customer.CustomerRepository;
 import com.utku.ecommerceapi.customer.address.Address;
@@ -15,8 +17,13 @@ import com.utku.ecommerceapi.inventory.StockReservationCommand;
 import com.utku.ecommerceapi.order.dto.CheckoutRequest;
 import com.utku.ecommerceapi.order.dto.OrderResponse;
 import com.utku.ecommerceapi.order.exceptions.EmptyCartException;
+import com.utku.ecommerceapi.order.exceptions.OrderNotFoundException;
 import com.utku.ecommerceapi.order.exceptions.ProductUnavailableException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -143,6 +150,128 @@ public class OrderService {
         );
     }
 
+    @Transactional
+    public OrderResponse confirmPayment(
+            Long customerId,
+            Long orderId
+    ) {
+        findActiveCustomer(customerId);
+
+        Order order = findCustomerOrder(
+                customerId,
+                orderId
+        );
+
+        List<OrderItem> orderItems = findOrderItems(orderId);
+
+        order.markAsPaid();
+
+        List<StockReservationCommand> commands =
+                createStockCommands(orderItems);
+
+        inventoryService.confirmReservations(commands);
+
+        orderRepository.flush();
+
+        return orderMapper.toResponse(
+                order,
+                orderItems
+        );
+    }
+
+    @Transactional
+    public OrderResponse cancel(
+            Long customerId,
+            Long orderId
+    ) {
+        findActiveCustomer(customerId);
+
+        Order order = findCustomerOrder(
+                customerId,
+                orderId
+        );
+
+        List<OrderItem> orderItems = findOrderItems(orderId);
+
+        order.cancel();
+
+        List<StockReservationCommand> commands =
+                createStockCommands(orderItems);
+
+        inventoryService.releaseReservations(commands);
+
+        orderRepository.flush();
+
+        return orderMapper.toResponse(
+                order,
+                orderItems
+        );
+    }
+
+    public OrderResponse getById(
+            Long customerId,
+            Long orderId
+    ) {
+        findActiveCustomer(customerId);
+
+        Order order = findCustomerOrder(
+                customerId,
+                orderId
+        );
+
+        List<OrderItem> orderItems = findOrderItems(orderId);
+
+        return orderMapper.toResponse(
+                order,
+                orderItems
+        );
+    }
+
+    public PageResponse<OrderResponse> getAll(
+            Long customerId,
+            int page,
+            int size
+    ) {
+        findActiveCustomer(customerId);
+        validatePagination(page, size);
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "createdAt")
+        );
+
+        Page<Order> orderPage =
+                orderRepository.findAllByCustomerId(
+                        customerId,
+                        pageable
+                );
+
+        List<OrderResponse> content = orderPage
+                .getContent()
+                .stream()
+                .map(order -> {
+                    List<OrderItem> orderItems =
+                            findOrderItems(order.getId());
+
+                    return orderMapper.toResponse(
+                            order,
+                            orderItems
+                    );
+                })
+                .toList();
+
+        return new PageResponse<>(
+                content,
+                orderPage.getNumber(),
+                orderPage.getSize(),
+                orderPage.getTotalElements(),
+                orderPage.getTotalPages(),
+                orderPage.isFirst(),
+                orderPage.isLast()
+        );
+    }
+
     private Customer findActiveCustomer(Long customerId) {
         return customerRepository
                 .findByIdAndActiveTrue(customerId)
@@ -166,6 +295,45 @@ public class OrderService {
                                              customerId
                                      )
                 );
+    }
+
+    private Order findCustomerOrder(
+            Long customerId,
+            Long orderId
+    ) {
+        return orderRepository
+                .findByIdAndCustomerId(
+                        orderId,
+                        customerId
+                )
+                .orElseThrow(() ->
+                                     new OrderNotFoundException(
+                                             orderId,
+                                             customerId
+                                     )
+                );
+    }
+
+    private List<OrderItem> findOrderItems(Long orderId) {
+        return orderItemRepository
+                .findAllByOrderIdOrderByIdAsc(orderId);
+    }
+
+    private List<StockReservationCommand> createStockCommands(
+            List<OrderItem> orderItems
+    ) {
+        return orderItems.stream()
+                .map(orderItem ->
+                             new StockReservationCommand(
+                                     orderItem.getProduct()
+                                             .getId(),
+                                     orderItem.getQuantity()
+                             )
+                )
+                .sorted(Comparator.comparing(
+                        StockReservationCommand::productId
+                ))
+                .toList();
     }
 
     private void validateCartIsNotEmpty(
@@ -208,5 +376,14 @@ public class OrderService {
                         BigDecimal.ZERO,
                         BigDecimal::add
                 );
+    }
+
+    private void validatePagination(int page, int size) {
+        if (page < 0) {
+            throw new InvalidRequestParameterException("Page number cannot be negative");
+        }
+        if (size < 1 || size > 100) {
+            throw new InvalidRequestParameterException("Page size must be between 1 and 100");
+        }
     }
 }

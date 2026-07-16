@@ -2,6 +2,7 @@ package com.utku.ecommerceapi.order;
 
 import com.utku.ecommerceapi.common.entity.BaseEntity;
 import com.utku.ecommerceapi.customer.Customer;
+import com.utku.ecommerceapi.order.exceptions.InvalidOrderStatusTransitionException;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -57,10 +58,22 @@ public class Order extends BaseEntity {
     private String shippingCountry;
 
     public void markAsPaid() {
+        if (status != OrderStatus.PENDING_PAYMENT) {
+            throw new InvalidOrderStatusTransitionException(
+                    orderNumber,
+                    "only pending orders can be marked as paid"
+            );
+        }
         this.status = OrderStatus.PAID;
     }
 
     public void cancel() {
+        if (status != OrderStatus.PENDING_PAYMENT) {
+            throw new InvalidOrderStatusTransitionException(
+                    orderNumber,
+                    "only pending orders can be cancelled"
+            );
+        }
         this.status = OrderStatus.CANCELLED;
     }
 }

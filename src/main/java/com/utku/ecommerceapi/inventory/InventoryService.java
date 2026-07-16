@@ -85,28 +85,9 @@ public class InventoryService {
     public void reserveStocks(
             List<StockReservationCommand> reservations
     ) {
-        List<StockReservationCommand> orderedReservations =
-                reservations.stream()
-                        .sorted(Comparator.comparing(
-                                StockReservationCommand::productId
-                        ))
-                        .toList();
+        List<StockReservationCommand> orderedReservations = sortByProductId(reservations);
 
-        List<Long> productIds = orderedReservations
-                .stream()
-                .map(StockReservationCommand::productId)
-                .toList();
-
-        Map<Long, Inventory> inventoryByProductId =
-                inventoryRepository
-                        .findAllByProductIdInForUpdate(productIds)
-                        .stream()
-                        .collect(Collectors.toMap(
-                                inventory ->
-                                        inventory.getProduct()
-                                                .getId(),
-                                Function.identity()
-                        ));
+        Map<Long, Inventory> inventoryByProductId = findInventoriesForUpdate(orderedReservations);
 
         for (StockReservationCommand reservation
                 : orderedReservations) {
@@ -128,6 +109,46 @@ public class InventoryService {
         inventoryRepository.flush();
     }
 
+    @Transactional
+    public void confirmReservations(List<StockReservationCommand> commands) {
+        List<StockReservationCommand> orderedCommands = sortByProductId(commands);
+
+        Map<Long, Inventory> inventoryByProductId = findInventoriesForUpdate(orderedCommands);
+
+        for (StockReservationCommand command : orderedCommands) {
+
+            Inventory inventory = inventoryByProductId.get(command.productId());
+
+            if (inventory == null) {
+                throw new InventoryNotFoundException(command.productId());
+            }
+
+            inventory.confirmReservation(command.quantity());
+        }
+
+        inventoryRepository.flush();
+    }
+
+    @Transactional
+    public void releaseReservations(List<StockReservationCommand> commands) {
+        List<StockReservationCommand> orderedCommands = sortByProductId(commands);
+
+        Map<Long, Inventory> inventoryByProductId = findInventoriesForUpdate(orderedCommands);
+
+        for (StockReservationCommand command : orderedCommands) {
+
+            Inventory inventory = inventoryByProductId.get(command.productId());
+
+            if (inventory == null) {
+                throw new InventoryNotFoundException(command.productId());
+            }
+
+            inventory.releaseReservation(command.quantity());
+        }
+
+        inventoryRepository.flush();
+    }
+
     private Inventory findInventoryForUpdate(Long productId) {
         return inventoryRepository
                 .findByProductIdForUpdate(productId)
@@ -144,5 +165,24 @@ public class InventoryService {
                 );
     }
 
+    private Map<Long, Inventory> findInventoriesForUpdate(List<StockReservationCommand> commands) {
+        List<Long> productIds = commands.stream()
+                .map(StockReservationCommand::productId)
+                .sorted()
+                .toList();
+
+        return inventoryRepository.findAllByProductIdInForUpdate(productIds)
+                .stream()
+                .collect(Collectors.toMap(inventory -> inventory.getProduct()
+                                                  .getId(),
+                                          Function.identity()
+                ));
+    }
+
+    private List<StockReservationCommand> sortByProductId(List<StockReservationCommand> commands) {
+        return commands.stream()
+                .sorted(Comparator.comparing(StockReservationCommand::productId))
+                .toList();
+    }
 
 }
