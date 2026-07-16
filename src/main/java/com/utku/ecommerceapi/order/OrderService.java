@@ -29,8 +29,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -232,8 +235,8 @@ public class OrderService {
             int page,
             int size
     ) {
-        findActiveCustomer(customerId);
         validatePagination(page, size);
+        findActiveCustomer(customerId);
 
         Pageable pageable = PageRequest.of(
                 page,
@@ -247,17 +250,45 @@ public class OrderService {
                         pageable
                 );
 
-        List<OrderResponse> content = orderPage
-                .getContent()
-                .stream()
-                .map(order -> {
-                    List<OrderItem> orderItems =
-                            findOrderItems(order.getId());
+        List<Order> orders = orderPage.getContent();
 
-                    return orderMapper.toResponse(
-                            order,
-                            orderItems
-                    );
+        if (orders.isEmpty()) {
+            return new PageResponse<>(
+                    List.of(),
+                    orderPage.getNumber(),
+                    orderPage.getSize(),
+                    orderPage.getTotalElements(),
+                    orderPage.getTotalPages(),
+                    orderPage.isFirst(),
+                    orderPage.isLast()
+            );
+        }
+
+        List<Long> orderIds = orders.stream()
+                .map(Order::getId)
+                .toList();
+
+        List<OrderItem> orderItems =
+                orderItemRepository.findAllByOrderIds(orderIds);
+
+        Map<Long, List<OrderItem>> itemsByOrderId =
+                orderItems.stream()
+                        .collect(Collectors.groupingBy(
+                                item -> item.getOrder()
+                                        .getId(),
+                                LinkedHashMap::new,
+                                Collectors.toList()
+                        ));
+
+        List<OrderResponse> content = orders.stream()
+                .map(order -> {
+                    List<OrderItem> items =
+                            itemsByOrderId.getOrDefault(
+                                    order.getId(),
+                                    List.of()
+                            );
+
+                    return orderMapper.toResponse(order, items);
                 })
                 .toList();
 
