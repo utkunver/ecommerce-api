@@ -16,6 +16,8 @@ import com.utku.ecommerceapi.inventory.exceptions.InsufficientStockException;
 import com.utku.ecommerceapi.inventory.exceptions.InvalidReservationException;
 import com.utku.ecommerceapi.inventory.exceptions.InvalidStockQuantityException;
 import com.utku.ecommerceapi.inventory.exceptions.InventoryNotFoundException;
+import com.utku.ecommerceapi.order.exceptions.EmptyCartException;
+import com.utku.ecommerceapi.order.exceptions.ProductUnavailableException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -243,6 +245,23 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(
+            {
+                    EmptyCartException.class,
+                    ProductUnavailableException.class
+            }
+    )
+    public ResponseEntity<ApiError> handleCheckoutConflict(
+            RuntimeException exception,
+            HttpServletRequest request
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage(),
+                request.getRequestURI(),
+                null
+        );
+    }
     private ResponseEntity<ApiError> buildResponse(
             HttpStatus status,
             String message,

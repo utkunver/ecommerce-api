@@ -12,16 +12,10 @@ public interface CartItemRepository extends JpaRepository<CartItem, Long> {
     List<CartItem> findAllByCartIdOrderByCreatedAtAsc(Long cartId);
 
     @EntityGraph(attributePaths = "product")
-    Optional<CartItem> findByCartIdAndProductId(
-            Long cartId,
-            Long productId
-    );
+    Optional<CartItem> findByCartIdAndProductId(Long cartId, Long productId);
 
     @EntityGraph(attributePaths = "product")
-    Optional<CartItem> findByIdAndCartId(
-            Long cartItemId,
-            Long cartId
-    );
+    Optional<CartItem> findByIdAndCartId(Long cartItemId, Long cartId);
 
 
     void deleteAllByCartId(Long cartId);

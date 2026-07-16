@@ -25,4 +25,17 @@ public interface InvertoryRepository extends JpaRepository<Inventory, Long> {
     Optional<Inventory> findByProductIdForUpdate(@Param("productId") Long productId);
 
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query(
+            """
+                    select inventory
+                    from Inventory inventory
+                    where inventory.product.id in :productIds
+                    order by inventory.product.id
+                    """
+    )
+    List<Inventory> findAllByProductIdInForUpdate(
+            @Param("productIds") Collection<Long> productIds
+    );
+
 }

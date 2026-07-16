@@ -44,9 +44,7 @@ public class CartItem extends BaseEntity {
 
     private void validateQuantity(int quantity) {
         if (quantity <= 0) {
-            throw new InvalidCartQuantityException(
-                    "Cart item quantity must be greater than zero"
-            );
+            throw new InvalidCartQuantityException("Cart item quantity must be greater than zero");
         }
     }
 }

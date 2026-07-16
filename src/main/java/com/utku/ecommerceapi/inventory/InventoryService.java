@@ -7,6 +7,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
 
 @Service
 @RequiredArgsConstructor
@@ -75,6 +81,52 @@ public class InventoryService {
 
     }
 
+    @Transactional
+    public void reserveStocks(
+            List<StockReservationCommand> reservations
+    ) {
+        List<StockReservationCommand> orderedReservations =
+                reservations.stream()
+                        .sorted(Comparator.comparing(
+                                StockReservationCommand::productId
+                        ))
+                        .toList();
+
+        List<Long> productIds = orderedReservations
+                .stream()
+                .map(StockReservationCommand::productId)
+                .toList();
+
+        Map<Long, Inventory> inventoryByProductId =
+                inventoryRepository
+                        .findAllByProductIdInForUpdate(productIds)
+                        .stream()
+                        .collect(Collectors.toMap(
+                                inventory ->
+                                        inventory.getProduct()
+                                                .getId(),
+                                Function.identity()
+                        ));
+
+        for (StockReservationCommand reservation
+                : orderedReservations) {
+
+            Inventory inventory =
+                    inventoryByProductId.get(
+                            reservation.productId()
+                    );
+
+            if (inventory == null) {
+                throw new InventoryNotFoundException(
+                        reservation.productId()
+                );
+            }
+
+            inventory.reserve(reservation.quantity());
+        }
+
+        inventoryRepository.flush();
+    }
 
     private Inventory findInventoryForUpdate(Long productId) {
         return inventoryRepository
